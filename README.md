@@ -1,81 +1,61 @@
-# Dataiku DSS Plugin - Smart Data Quality
+# Smart Data Quality: a Dataiku DSS plugin
 
-## Overview
+**Get a starting set of data quality rules without writing each one by hand.**
 
-The Smart Data Quality Plugin automates the creation and management of data quality rules in Dataiku DSS. It combines statistical profiling with AI-powered natural language processing to help teams establish comprehensive data quality checks across their projects.
+Data quality checks are only useful once rules exist, and writing them from scratch is slow. This plugin gives you two ways to get started:
 
-## Features
+| Tool | What it does | Uses an LLM? |
+| --- | --- | --- |
+| **Generate Data Quality Rules** (macro) | Profiles one, several or all datasets in a project and creates rules from the statistics | No |
+| **Create Business Rules** (agent tool) | Lets an agent turn a plain-English requirement into a rule, after showing how many rows would violate it | Yes, through your agent |
 
-* **Macro - Smart DQ Rules Generator**: Automatically generates 50+ intelligent data quality rules based on statistical dataset profiling. Supports single datasets, multiple selected datasets, or all datasets in a project.
-* **Agent Tool - Create Business Rules**: Convert natural language business rules into executable data quality checks through conversational AI. Preview impact before creating rules and iteratively refine conditions.
+This is a personal side project, not an official Dataiku product, and it is not hardened for production.
 
-## Installation
+## Install
 
-To install the Smart Data Quality Plugin, follow these steps:
+Requires Dataiku DSS 12.0 or higher.
 
-1. Download the plugin from the [GitHub Releases](https://github.com/ckwonc/dssPlugin-smart-dq-rules/releases).
-2. In your Dataiku instance, navigate to Plugins > Add plugin > Upload and select the downloaded plugin package.
-3. Follow the on-screen instructions to complete the installation.
-4. For the Create Business Rules Tool: Add the tool to an AI agent using the GenAI menu.
+1. Download the latest release from [GitHub Releases](https://github.com/ckwonc/dssPlugin-smart-dq-rules/releases).
+2. In Dataiku, go to **Plugins > Add plugin > Upload** and select the file.
 
-## Usage
+See [INSTALLATION.md](INSTALLATION.md) for setup and troubleshooting.
 
-### Macro Usage - Smart DQ Rules Generator
+## Generate rules from your data
 
-1. **Select Dataset**: In your Dataiku project, select the dataset you want to generate rules for.
-2. **Open Actions Menu**: In the Actions menu on the right side, scroll down and select "Generate Data Quality Rules".
-3. **Configure Settings**:
-   * Dataset Selection Mode - Choose single, multiple, or all datasets
-   * Sample Size - Number of rows to profile (default: 10,000)
-   * Strictness Level - Choose lenient (5 sigma), balanced (3 sigma), or strict (2 sigma)
-   * Enable Rules - Create rules in enabled or disabled state
-   * Skip Existing - Optionally skip datasets that already have DQ rules
-3. **Run Macro**: The macro will profile datasets and generate rules based on column statistics.
-4. **Review Results**: An HTML report displays creation statistics and links to each dataset's Data Quality tab.
+1. Select a dataset, open the **Actions** menu and choose **Generate Data Quality Rules**.
+2. Choose your settings:
+   - **Dataset selection:** single, multiple or all datasets
+   - **Sample size:** rows to profile (default 10,000)
+   - **Strictness:** lenient (5 sigma), balanced (3 sigma) or strict (2 sigma)
+   - **Enable rules:** on by default; turn it off to review rules before they run
+   - **Skip existing:** skip datasets that already have rules
+3. Run the macro, then use the HTML report to open each dataset's **Data Quality** tab and check the results.
 
-**Rule Types Generated**:
-* Categorical: valid values, cardinality checks, most frequent value
-* Numeric: non-negative, positive, statistical ranges, ID and year detection
-* Nullability: not-null checks for columns with low null rates
-* Uniqueness: unique constraints for high-cardinality columns
-* Dataset-level: record count and column count stability
+Rules cover categorical values and cardinality, numeric ranges and signs, null values, uniqueness, and record and column counts.
 
-### Agent Tool Usage - Create Business Rules
+## Write a rule in plain English
 
-1. **Navigate to Agent Tools**: In your Dataiku project, click the GenAI dropdown in the top left corner of the top bar and select "Agent Tools".
-2. **Add Tool**: Click "+ Agent Tool" and select "Create Business Rules" from the list.
-3. **Configure Tool**: Choose the target dataset and add an optional description for the tool.
-4. **Describe Rule**: Tell the agent your business rule in plain English (e.g., "customers under age 18 are not allowed").
-4. **Analyze Impact**: The agent converts your rule to a pandas condition and shows violation counts.
-5. **Refine or Create**: Request adjustments or approve creation. Rules are tagged with [BR] for easy identification.
+1. In your project, open **GenAI > Agent Tools**, add **Create Business Rules** and choose a target dataset.
+2. Add the tool to an agent.
+3. Describe the rule. The agent writes a pandas condition, the tool reports violations on up to 10,000 rows, and you refine it or create it.
 
-**Example Workflow**:
 ```
-User: "Flag any orders where the discount exceeds 50%"
-Agent: Analyzes df['discount_pct'] > 50
-Agent: Shows "23 rows (0.4%) violate this condition"
-User: "Create the rule as a warning"
-Agent: Creates rule with business justification stored in metadata
+You:   Flag any orders where the discount exceeds 50%
+Agent: df['discount_pct'] > 50 matches 23 rows (0.4%). Create it?
+You:   Yes, as a warning
+Agent: Created the rule, tagged [BR]
 ```
+
+(Illustrative numbers.)
 
 ## Limitations
 
-**Macro - Smart DQ Rules Generator**:
-* String length rules (ColumnLengthInRangeRule) are not supported by the Dataiku API and will be marked for future implementation.
-* Date validation rules (ColumnDateNotInFutureRule) are not supported by the Dataiku API and will be marked for future implementation.
-* S3 and Spark datasets only support dataset-level rules due to Dataiku API limitations. The rules will still be created, but may error out when rules are computed.
-* Wide datasets are limited to 500 columns to prevent memory issues.
+- **Review agent-written rules before relying on them.** The tool runs model-written Python with restricted built-ins, which is not a secure sandbox. Use it only with trusted users and data.
+- String length and date rules are not yet supported.
+- On S3 and Spark datasets, use dataset-level rules only; column rules may error when computed.
+- Profiling stops at the first 500 columns.
+- The agent tool works on one dataset at a time, without joins or subqueries.
 
-**Agent Tool - Create Business Rules**:
-* Requires proper configuration of the target dataset in tool settings.
-* Complex multi-table joins or subqueries are not supported in pandas conditions.
-* The agent must have access to the dataset schema to validate column names.
-* Currently supports single dataset only. Future versions will include multi-dataset support with SQL-based analysis and Python-based rule creation.
+## Feedback
 
-## Support
-
-For issues or feature requests, please contact the plugin maintainer or open an issue on the plugin's GitHub repository.
-
-## Version
-
-Current version: 0.2.1
+Open an issue on this repository.
